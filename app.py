@@ -1,12 +1,11 @@
 """Thin web frontend for the standalone weather_api service."""
 import os
-from urllib.parse import urlencode
 
 import requests
 from flask import Flask, Response, jsonify, render_template, request
 
 app = Flask(__name__)
-API_BASE_URL = os.getenv("API_BASE_URL", "http://host.docker.internal:5002/api/v1").rstrip("/")
+API_BASE_URL = os.getenv("API_BASE_URL", "http://host.docker.internal:5000/api/v1").rstrip("/")
 DEFAULT_LOCATION = os.getenv("DEFAULT_LOCATION", "Athens, TX")
 TIMEOUT = float(os.getenv("API_TIMEOUT", "15"))
 

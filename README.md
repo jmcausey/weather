@@ -1,83 +1,89 @@
 # Weather
 
-Standalone Flask weather service migrated from `jmcausey/localservices`.
+A lightweight web frontend for [jmcausey/weather_api](https://github.com/jmcausey/weather_api).
 
-The Docker deployment is designed to run alongside `jmcausey/cl` and use the same PostgreSQL server/database. Weather owns the `chart` table; CL owns its Craigslist tables.
+This repository contains only the dashboard and a small same-origin HTTP proxy. **All weather functionality and data live in `weather_api`**: PostgreSQL, OpenWeatherMap access, current-weather collection, forecasts, history, scheduled jobs, and sensor ingestion.
 
-## Docker
+## Architecture
 
-Start CL first so its PostgreSQL container and shared Docker network exist:
+```text
+Browser
+  │
+  ▼
+weather frontend (Flask + static HTML/CSS/JS)
+  │  /api/v1/* proxy
+  ▼
+weather_api (Flask API, port 5000 in container)
+  ├── PostgreSQL
+  ├── scheduler
+  └── OpenWeatherMap
+```
 
-    cd ~/dev/jmcausey/cl
-    docker compose up -d --build
+The frontend does not connect to PostgreSQL, store weather data, call OpenWeatherMap, or run a scheduler. It forwards browser API requests to the configured `API_BASE_URL`, keeping browser requests same-origin and avoiding a CORS requirement on the API.
 
-Copy `.env.example` to `.env` and set your OpenWeather key and the same PostgreSQL credentials used by CL.
+## Run the API
 
-Then start weather:
+Clone and configure [weather_api](https://github.com/jmcausey/weather_api) separately. Its installer can perform first-time setup:
 
-    cd ~/dev/jmcausey/weather
-    docker compose up -d --build
+```bash
+git clone https://github.com/jmcausey/weather_api.git
+cd weather_api
+bash install.sh
+```
 
-Weather listens on `http://localhost:5002`.
+The API's Docker Compose deployment publishes port `APP_PORT` on the host (currently `5002` in its example configuration). Confirm that this is the port in use.
 
-The weather containers connect to CL's PostgreSQL service using:
+## Run the frontend
 
-    postgresql://cl:PASSWORD@postgres:5432/cl
+```bash
+git clone https://github.com/jmcausey/weather.git
+cd weather
+cp .env.example .env
+```
 
-The `postgres` hostname works because both Compose projects join the external `cl_shared_data` network. Weather does not start a second PostgreSQL container.
+Set `API_BASE_URL` in `.env` to the reachable versioned API URL. With the default API Compose configuration:
 
-## Import historical SQLite weather data
+```dotenv
+API_BASE_URL=http://host.docker.internal:5002/api/v1
+DEFAULT_LOCATION=Athens, TX
+APP_PORT=5003
+```
 
-The repository includes a one-time importer for the old Local Services SQLite database. It reads the SQLite file read-only and skips records that already exist in PostgreSQL with the same `created_at` and `location`.
+Start the frontend:
 
-With the old database at `~/local/data/flaskr.sqlite`, first do a dry run:
+```bash
+docker compose up -d --build
+```
 
-    docker compose run --rm -v ~/local/data/flaskr.sqlite:/import/flaskr.sqlite:ro web python scripts/import_sqlite_weather.py /import/flaskr.sqlite --dry-run
+Open [http://localhost:5003](http://localhost:5003).
 
-Then import:
-
-    docker compose run --rm -v ~/local/data/flaskr.sqlite:/import/flaskr.sqlite:ro web python scripts/import_sqlite_weather.py /import/flaskr.sqlite
-
-The importer reports how many records were imported and how many were skipped because they were already present.
-
-Verify from the CL PostgreSQL container:
-
-    cd ~/dev/jmcausey/cl
-    docker compose exec postgres psql -U cl -d cl -c "SELECT COUNT(*) FROM chart;"
-
-And inspect recent history:
-
-    docker compose exec postgres psql -U cl -d cl -c "SELECT created_at, location, temperature, humidity, windspeed, winddirection FROM chart ORDER BY created_at DESC LIMIT 10;"
+The frontend container uses `host.docker.internal` (mapped to the Docker host gateway on Linux) to reach the API's published host port. If the API is on another machine or hostname, set `API_BASE_URL` to that address instead.
 
 ## Features
 
-- OpenWeather current-condition collection
-- PostgreSQL weather history
-- Location filtering and historical weather table
-- JSON endpoints for temperature, humidity, wind speed, wind direction, and location
-- Local Services three-row navigation bar with live weather badges and clock
-- Hourly weather collection
-- Temperature/humidity history graph generation
+- Current conditions and observation details
+- Forecast periods
+- Historical weather observations with location filtering
+- Location search backed by the API location catalog
+- Scheduled collection-job listing, creation, manual run, and deletion
+- API connection status and refresh controls
 
 ## Configuration
 
-    OPENWEATHER_API_KEY=
-    CURRENT_LOCATION=Athens,TX
-    DATABASE_URL=postgresql://cl:change-me@postgres:5432/cl
-    LOCATIONS_FILE=/app/data/locations/locations.json
-    FLASK_SECRET_KEY=change-this-secret
-    APP_PORT=5002
+| Variable | Default | Purpose |
+|---|---|---|
+| `API_BASE_URL` | `http://host.docker.internal:5002/api/v1` | Base URL of weather_api |
+| `DEFAULT_LOCATION` | `Athens, TX` | Initial dashboard location |
+| `APP_PORT` | `5003` | Host port for the frontend |
+| `API_TIMEOUT` | `15` | Upstream request timeout in seconds |
 
-## Manual run
+## Development
 
-For non-Docker development, set `DATABASE_URL` to a reachable PostgreSQL instance, install requirements, and run:
+```bash
+python -m venv .venv
+. .venv/bin/activate
+pip install -r requirements.txt
+API_BASE_URL=http://localhost:5002/api/v1 flask --app app run --port 5003
+```
 
-    flask --app app run --port 5002
-
-Collect weather once:
-
-    python -m weather.tasks
-
-Run the hourly collector:
-
-    python scheduler.py
+The API reference and backend deployment instructions are maintained in [weather_api](https://github.com/jmcausey/weather_api).

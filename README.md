@@ -13,7 +13,7 @@ Browser
 weather frontend (Flask + static HTML/CSS/JS)
   │  /api/v1/* proxy
   ▼
-weather_api (Flask API, port 5000 in container)
+weather_api (Flask API, container port 5000; host port 5000 in this setup)
   ├── PostgreSQL
   ├── scheduler
   └── OpenWeatherMap
@@ -31,7 +31,11 @@ cd weather_api
 bash install.sh
 ```
 
-The API's Docker Compose deployment publishes port `APP_PORT` on the host (currently `5002` in its example configuration). Confirm that this is the port in use.
+The API must publish its container port to a host port reachable from the frontend container. In the current local setup, the API responds on `http://localhost:5000`; verify it with:
+
+```bash
+curl -i http://localhost:5000/api/v1/health
+```
 
 ## Run the frontend
 
@@ -41,10 +45,10 @@ cd weather
 cp .env.example .env
 ```
 
-Set `API_BASE_URL` in `.env` to the reachable versioned API URL. With the default API Compose configuration:
+Set `API_BASE_URL` in `.env` to the reachable versioned API URL. For the API currently responding on host port 5000:
 
 ```dotenv
-API_BASE_URL=http://host.docker.internal:5002/api/v1
+API_BASE_URL=http://host.docker.internal:5000/api/v1
 DEFAULT_LOCATION=Athens, TX
 APP_PORT=5003
 ```
@@ -55,7 +59,7 @@ Start the frontend:
 docker compose up -d --build
 ```
 
-Open [http://localhost:5003](http://localhost:5003).
+Open `http://localhost:5003` (or the host port configured by `APP_PORT`).
 
 The frontend container uses `host.docker.internal` (mapped to the Docker host gateway on Linux) to reach the API's published host port. If the API is on another machine or hostname, set `API_BASE_URL` to that address instead.
 
@@ -72,7 +76,7 @@ The frontend container uses `host.docker.internal` (mapped to the Docker host ga
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `API_BASE_URL` | `http://host.docker.internal:5002/api/v1` | Base URL of weather_api |
+| `API_BASE_URL` | `http://host.docker.internal:5000/api/v1` | Base URL of weather_api |
 | `DEFAULT_LOCATION` | `Athens, TX` | Initial dashboard location |
 | `APP_PORT` | `5003` | Host port for the frontend |
 | `API_TIMEOUT` | `15` | Upstream request timeout in seconds |
@@ -83,7 +87,7 @@ The frontend container uses `host.docker.internal` (mapped to the Docker host ga
 python -m venv .venv
 . .venv/bin/activate
 pip install -r requirements.txt
-API_BASE_URL=http://localhost:5002/api/v1 flask --app app run --port 5003
+API_BASE_URL=http://localhost:5000/api/v1 flask --app app run --port 5003
 ```
 
 The API reference and backend deployment instructions are maintained in [weather_api](https://github.com/jmcausey/weather_api).

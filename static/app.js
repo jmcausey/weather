@@ -26,9 +26,9 @@
       text("humidity",val(d.humidity,"%")); text("wind",val(d.wind_speed," mph"));
       text("wind-direction","Direction "+val(d.wind_direction,"°")+" · "+direction(d.wind_direction));
       text("pressure",val(d.pressure," hPa")); text("dew-point",val(d.dew_point,"°F"));
-      text("visibility",val(d.visibility," mi")); text("clouds",val(d.clouds,"%"));
+      text("visibility",val(d.visibility," m")); text("clouds",val(d.clouds,"%"));
       text("sunrise",clock(d.sunrise)); text("sunset",clock(d.sunset));
-      text("observed","Retrieved "+dateTime(d.observed_at || d.timestamp || new Date().toISOString()));
+      text("observed","Live conditions · fetched "+new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}));
       text("coordinates",d.latitude != null ? Number(d.latitude).toFixed(3)+", "+Number(d.longitude).toFixed(3) : "");
       text("weather-icon",iconFor(d.description));
       $("current-loading").hidden=true; $("current-content").hidden=false; currentLoaded=true;
@@ -41,8 +41,8 @@
       const points=d.points || [];
       if(!points.length) { $("forecast-list").innerHTML='<p class="empty">No forecast periods are available.</p>'; return; }
       const groups=new Map();
-      points.forEach(p=>{ const dt=new Date(p.valid_at || p.time); const day=Number.isNaN(dt.getTime())?"Forecast":dt.toLocaleDateString([], {weekday:"long",month:"short",day:"numeric"}); if(!groups.has(day))groups.set(day,[]); groups.get(day).push(p); });
-      $("forecast-list").innerHTML=[...groups].map(([day,items])=>'<section class="forecast-day"><h3>'+escapeHtml(day)+'</h3><div class="forecast-scroll">'+items.map(p=>'<article class="forecast-card"><span class="forecast-time">'+escapeHtml(clock(p.valid_at || p.time))+'</span><span class="forecast-icon">'+iconFor(p.description)+'</span><strong class="forecast-temp">'+escapeHtml(val(p.temperature ?? p.temp,"°"))+'</strong><span class="forecast-desc">'+escapeHtml(p.description || "—")+'</span><span>Feels '+escapeHtml(val(p.feels_like,"°"))+'</span><span>Rain '+escapeHtml(val(p.precipitation_probability ?? p.pop,"%"))+'</span><span>Wind '+escapeHtml(val(p.wind_speed," mph"))+'</span><span>Humidity '+escapeHtml(val(p.humidity,"%"))+'</span></article>').join("")+'</div></section>').join("");
+      points.forEach(p=>{ const dt=new Date(p.time || p.valid_at); const day=Number.isNaN(dt.getTime())?"Forecast":dt.toLocaleDateString([], {weekday:"long",month:"short",day:"numeric"}); if(!groups.has(day))groups.set(day,[]); groups.get(day).push(p); });
+      $("forecast-list").innerHTML=[...groups].map(([day,items])=>'<section class="forecast-day"><h3>'+escapeHtml(day)+'</h3><div class="forecast-scroll">'+items.map(p=>'<article class="forecast-card"><span class="forecast-time">'+escapeHtml(clock(p.time || p.valid_at))+'</span><span class="forecast-icon">'+iconFor(p.description)+'</span><strong class="forecast-temp">'+escapeHtml(val(p.temperature ?? p.temp,"°"))+'</strong><span class="forecast-desc">'+escapeHtml(p.description || "—")+'</span><span>Feels '+escapeHtml(val(p.feels_like,"°"))+'</span><span>Rain '+escapeHtml(val(p.precipitation_probability ?? p.pop,"%"))+'</span><span>Wind '+escapeHtml(val(p.wind_speed," mph"))+'</span><span>Humidity '+escapeHtml(val(p.humidity,"%"))+'</span></article>').join("")+'</div></section>').join("");
     } catch(e) { $("forecast-list").innerHTML='<p class="empty">Forecast unavailable.</p>'; showError(e.message); }
   }
   async function loadHistory() {

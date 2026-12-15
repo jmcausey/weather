@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101a2b">
+  <title>Weather</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Weather home"><span class="brand-mark">☀</span><span>weather<span class="brand-dot">.</span></span></a>
+    <div class="topbar-right">
+      <span id="api-status" class="status"><i></i> Connecting to API</span>
+      <button id="refresh" class="icon-button" title="Refresh data" aria-label="Refresh data">↻</button>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="intro">
+      <div><p class="eyebrow">WEATHER OVERVIEW</p><h1>Weather dashboard</h1><p class="muted">Current conditions, forecasts, and observations.</p></div>
+      <div class="location-control">
+        <label for="location">LOCATION</label>
+        <div class="search-wrap"><input id="location" value="{{ default_location }}" autocomplete="off" placeholder="Search a city…"><button id="load-location" aria-label="Load location">→</button><div id="suggestions" class="suggestions" hidden></div></div>
+      </div>
+    </section>
+    <nav class="tabs" aria-label="Weather sections">
+      <button class="tab active" data-view="current">Current</button>
+      <button class="tab" data-view="forecast">Forecast</button>
+      <button class="tab" data-view="history">History</button>
+      <button class="tab" data-view="jobs">Collection jobs</button>
+    </nav>
+    <div id="error" class="error" hidden></div>
+    <section id="view-current" class="view">
+      <div id="current-loading" class="loading">Loading current conditions…</div>
+      <div id="current-content" hidden>
+        <article class="hero">
+          <div class="hero-main"><p class="eyebrow">CURRENT CONDITIONS</p><h2 id="current-location">—</h2><p id="current-description" class="condition">—</p><div class="temperature"><span id="temperature">—</span><sup>°F</sup></div><p id="feels-like" class="muted">Feels like —</p></div>
+          <div class="hero-icon" id="weather-icon" aria-hidden="true">🌤</div>
+          <div class="hero-meta"><span id="observed">Updated —</span><span id="coordinates">—</span></div>
+        </article>
+        <div class="metric-grid">
+          <article class="metric"><span>HUMIDITY</span><strong id="humidity">—</strong><small>Relative humidity</small></article>
+          <article class="metric"><span>WIND</span><strong id="wind">—</strong><small id="wind-direction">Direction —</small></article>
+          <article class="metric"><span>PRESSURE</span><strong id="pressure">—</strong><small>Barometric pressure</small></article>
+          <article class="metric"><span>DEW POINT</span><strong id="dew-point">—</strong><small>Comfort indicator</small></article>
+          <article class="metric"><span>VISIBILITY</span><strong id="visibility">—</strong><small>Atmospheric visibility</small></article>
+          <article class="metric"><span>CLOUD COVER</span><strong id="clouds">—</strong><small>Cloudiness</small></article>
+          <article class="metric"><span>SUNRISE</span><strong id="sunrise">—</strong><small>Local time</small></article>
+          <article class="metric"><span>SUNSET</span><strong id="sunset">—</strong><small>Local time</small></article>
+        </div>
+      </div>
+    </section>
+    <section id="view-forecast" class="view" hidden><div class="section-heading"><div><p class="eyebrow">LOOK AHEAD</p><h2>Forecast</h2></div><span class="muted">From weather_api</span></div><div id="forecast-list" class="forecast-list"><div class="loading">Choose Forecast to load data.</div></div></section>
+    <section id="view-history" class="view" hidden><div class="section-heading"><div><p class="eyebrow">OBSERVATIONS</p><h2>Weather history</h2></div><select id="history-limit" aria-label="History rows"><option value="25">25 rows</option><option value="50" selected>50 rows</option><option value="100">100 rows</option><option value="250">250 rows</option></select></div><div class="table-wrap"><table><thead><tr><th>Observed</th><th>Location</th><th>Conditions</th><th>Temp</th><th>Feels</th><th>Humidity</th><th>Wind</th><th>Pressure</th></tr></thead><tbody id="history-rows"><tr><td colspan="8" class="muted">Choose History to load observations.</td></tr></tbody></table></div></section>
+    <section id="view-jobs" class="view" hidden>
+      <div class="section-heading"><div><p class="eyebrow">AUTOMATED COLLECTION</p><h2>Collection jobs</h2><p class="muted">These jobs are managed by weather_api.</p></div><button id="new-job" class="primary">＋ New job</button></div>
+      <form id="job-form" class="job-form" hidden>
+        <div class="form-grid"><label>Job name<input name="name" required placeholder="Athens hourly weather"></label><label>Location<input name="location" id="job-location" required value="{{ default_location }}"></label><label>Latitude<input name="latitude" id="job-lat" type="number" step="any" required></label><label>Longitude<input name="longitude" id="job-lon" type="number" step="any" required></label><label>Interval<select name="interval_minutes"><option value="15">15 minutes</option><option value="60" selected>1 hour</option><option value="240">4 hours</option><option value="1440">24 hours</option></select></label><label>Collection type<select name="job_type"><option value="current">Current conditions</option><option value="forecast">Forecast</option></select></label></div>
+        <label class="check"><input name="enabled" type="checkbox" checked> Enabled</label>
+        <div class="form-actions"><button type="button" id="cancel-job" class="secondary">Cancel</button><button class="primary" type="submit">Create job</button></div>
+      </form>
+      <div id="jobs-list" class="jobs-list"><div class="loading">Choose Collection jobs to load jobs.</div></div>
+    </section>
+    <footer><span>Weather frontend</span><span>Powered by <a href="https://github.com/jmcausey/weather_api" target="_blank" rel="noopener">weather_api</a></span></footer>
+  </main>
+  <script>window.WEATHER_DEFAULT_LOCATION = {{ default_location|tojson }};</script>
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>

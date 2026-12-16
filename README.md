@@ -1,4 +1,5 @@
 # Weather
+<img width="1152" height="864" alt="Gemini_Generated_Image_8f9500f82945462c" src="https://github.com/user-attachments/assets/fc117bac-96f7-4ac7-8601-6130f17e0ee8" />
 
 A lightweight web frontend for [jmcausey/weather_api](https://github.com/jmcausey/weather_api).
 

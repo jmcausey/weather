@@ -6,7 +6,7 @@
     return data;
   });
   let activeView = "current";
-  let locationName = window.WEATHER_DEFAULT_LOCATION || "Athens, TX";
+  let locationName = window.WEATHER_DEFAULT_LOCATION || "";
   let currentLoaded = false;
   const text = (id, value) => { $(id).textContent = value ?? "—"; };
   const val = (value, suffix = "") => value === null || value === undefined || value === "" ? "—" : value + suffix;
@@ -75,6 +75,20 @@
   $("job-form").addEventListener("submit",async e=>{e.preventDefault(); const f=new FormData(e.currentTarget); const payload=Object.fromEntries(f.entries()); payload.latitude=Number(payload.latitude);payload.longitude=Number(payload.longitude);payload.interval_minutes=Number(payload.interval_minutes);payload.enabled=f.has("enabled"); try{await api("jobs",{method:"POST",body:JSON.stringify(payload)});$("job-form").reset();$("job-form").hidden=true;await loadJobs();}catch(err){showError(err.message);}});
   $("jobs-list").addEventListener("click",async e=>{const run=e.target.dataset.run, del=e.target.dataset.delete;try{if(run){await api("jobs/"+run+"/run",{method:"POST",body:"{}"});await loadJobs();}if(del&&confirm("Delete this collection job?")){await api("jobs/"+del,{method:"DELETE"});await loadJobs();}}catch(err){showError(err.message);}});
   $("job-location").addEventListener("change",async()=>{try{const d=await api("locations?"+new URLSearchParams({q:$("job-location").value,limit:1}));const p=(d.items||[])[0];if(p){$("job-lat").value=p.latitude;$("job-lon").value=p.longitude;}}catch(_){}});
-  checkHealth(); loadCurrent();
+  async function initialize() {
+    try {
+      const config = await api("config");
+      if (!locationName) locationName = config.default_location || "";
+    } catch (_) {}
+    if (!locationName) {
+      showError("No default location is configured. Set CURRENT_LOCATION in weather_api.");
+      return;
+    }
+    $("location").value = locationName;
+    $("job-location").value = locationName;
+    checkHealth();
+    loadCurrent();
+  }
+  initialize();
   setInterval(checkHealth,60000);
 })();

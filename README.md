@@ -19,7 +19,7 @@ weather_api (Flask API, port 5000 in container)
   └── OpenWeatherMap
 ```
 
-The frontend does not connect to PostgreSQL, store weather data, call OpenWeatherMap, or run a scheduler. It forwards browser API requests to the configured `API_BASE_URL`, keeping browser requests same-origin and avoiding a CORS requirement on the API.
+The frontend does not connect to PostgreSQL, store weather data, call OpenWeatherMap, or run a scheduler. It forwards browser API requests to the configured `API_BASE_URL`, keeping browser requests same-origin and avoiding a CORS requirement on the API. Location search uses the canonical GeoNames-backed `/api/v1/locations` endpoint. On startup, the dashboard reads `/api/v1/config` and uses `weather_api`’s `CURRENT_LOCATION` unless `DEFAULT_LOCATION` is explicitly set for the frontend.
 
 ## Run the API
 
@@ -45,7 +45,7 @@ Set `API_BASE_URL` in `.env` to the reachable versioned API URL. With the defaul
 
 ```dotenv
 API_BASE_URL=http://host.docker.internal:5002/api/v1
-DEFAULT_LOCATION=Athens, TX
+DEFAULT_LOCATION=
 APP_PORT=5003
 ```
 
@@ -73,7 +73,7 @@ The frontend container uses `host.docker.internal` (mapped to the Docker host ga
 | Variable | Default | Purpose |
 |---|---|---|
 | `API_BASE_URL` | `http://host.docker.internal:5002/api/v1` | Base URL of weather_api |
-| `DEFAULT_LOCATION` | `Athens, TX` | Initial dashboard location |
+| `DEFAULT_LOCATION` | empty | Optional frontend override; otherwise uses weather_api `CURRENT_LOCATION` |
 | `APP_PORT` | `5003` | Host port for the frontend |
 | `API_TIMEOUT` | `15` | Upstream request timeout in seconds |
 

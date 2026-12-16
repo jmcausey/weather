@@ -4,7 +4,7 @@ services:
     restart: unless-stopped
     environment:
       API_BASE_URL: ${API_BASE_URL:-http://host.docker.internal:5002/api/v1}
-      DEFAULT_LOCATION: ${DEFAULT_LOCATION:-Athens, TX}
+      DEFAULT_LOCATION: ${DEFAULT_LOCATION:-}
       API_TIMEOUT: ${API_TIMEOUT:-15}
     ports:
       - "${APP_PORT:-5003}:5000"

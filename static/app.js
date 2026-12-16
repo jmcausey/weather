@@ -80,7 +80,10 @@
       const config = await api("config");
       if (!locationName) locationName = config.default_location || "";
     } catch (_) {}
-    if (!locationName) locationName = "Malakoff, TX";
+    if (!locationName) {
+      showError("No default location is configured. Set CURRENT_LOCATION in weather_api.");
+      return;
+    }
     $("location").value = locationName;
     $("job-location").value = locationName;
     checkHealth();
